@@ -1,73 +1,94 @@
-# React + TypeScript + Vite
+# BookLook Monorepo
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+This repository is organized into two services:
 
-Currently, two official plugins are available:
+- `frontend/` — React + Vite application
+- `backend/` — Express API with SQLite wishlist storage
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Local Development
 
-## React Compiler
+### Install dependencies
 
-The React Compiler is currently not compatible with SWC. See [this issue](https://github.com/vitejs/vite-plugin-react/issues/428) for tracking the progress.
+From the repository root:
 
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm install
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+### Run frontend only
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm run dev:frontend
 ```
+
+### Run backend only
+
+```bash
+npm run dev:backend
+```
+
+### Run both services together
+
+```bash
+npm run dev:all
+```
+
+## Docker Setup
+
+Build and run both services with Docker Compose:
+
+```bash
+docker-compose up --build
+```
+
+- Frontend: `http://localhost:3000`
+- Backend: `http://localhost:5001`
+
+## Environment Variables
+
+Docker Compose reads a root-level `.env` file from the repository root. Create a file named `.env` alongside `docker-compose.yml`:
+
+```env
+VITE_GOOGLE_BOOKS_API_KEY=YOUR_API_KEY_HERE
+VITE_API_URL=http://localhost:5001/api
+```
+
+The frontend Docker build uses these values during the build so `import.meta.env.VITE_GOOGLE_BOOKS_API_KEY` and `import.meta.env.VITE_API_URL` are set correctly.
+
+For local frontend development (not Docker), keep `frontend/.env`:
+
+```env
+VITE_GOOGLE_BOOKS_API_KEY=YOUR_API_KEY_HERE
+VITE_API_URL=http://localhost:5000/api
+```
+
+### Rebuild Docker frontend when the API key changes
+
+```bash
+export VITE_GOOGLE_BOOKS_API_KEY=YOUR_API_KEY_HERE
+docker-compose build --no-cache frontend
+docker-compose up --force-recreate
+```
+
+## Backend API
+
+The backend provides a wishlist service for visitor-specific wishlists.
+
+Endpoints:
+
+- `GET /api/wishlist/:visitorId` — get wishlist items for a visitor
+- `POST /api/wishlist` — add a wishlist item
+- `DELETE /api/wishlist/:visitorId/:bookId` — remove a wishlist item
+
+## Project Structure
+
+- `frontend/` — React app, Vite config, frontend Dockerfile
+- `backend/` — Express API, SQLite database, backend Dockerfile
+- `docker-compose.yml` — orchestrates frontend and backend services
+- `.gitignore` — ignores local secrets, build artifacts, and database files
+
+## Notes
+
+- The backend stores wishlist data in `backend/data/wishlist.sqlite`
+- Visitor IDs can be generated on the client and used to separate wishlist entries
+- `frontend/.env` is used by Vite to configure the Google Books key and API URL
